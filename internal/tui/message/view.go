@@ -1,0 +1,139 @@
+package message
+
+import (
+	"strings"
+
+	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
+
+	"traq-tui/internal/traq"
+	"traq-tui/internal/tui/textutil"
+	"traq-tui/internal/tui/theme"
+)
+
+var (
+	messageUsernameStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("#7DCFFF")).Bold(true)
+	messageTimeStyle     = lipgloss.NewStyle().Foreground(lipgloss.Color("#737E99"))
+	messageContentStyle  = lipgloss.NewStyle().Foreground(lipgloss.Color("#C0CAF5"))
+)
+
+func renderMessage(msg traq.Message, width int) string {
+	if width <= 0 {
+		return ""
+	}
+
+	layout := "15:04"
+	if width >= 25 {
+		layout = "2006-01-02 15:04"
+	} else if width >= 16 {
+		layout = "01-02 15:04"
+	}
+	timestamp := ansi.Truncate(msg.CreatedAt.Format(layout), width, "")
+	timestampWidth := ansi.StringWidth(timestamp)
+
+	availableWidth := max(0, width-timestampWidth-1)
+
+	username := textutil.TruncateWithEllipsis("@"+msg.Username, availableWidth)
+
+	padding := width - ansi.StringWidth(username) - timestampWidth
+
+	header := messageUsernameStyle.Render(username) + strings.Repeat(" ", padding) + messageTimeStyle.Render(timestamp)
+
+	content := ansi.Hardwrap(msg.Content, width, true)
+	lines := strings.Split(content, "\n")
+
+	for i, line := range lines {
+		lines[i] = messageContentStyle.Render(line)
+	}
+
+	return header + "\n" + strings.Join(lines, "\n")
+}
+
+func (m Model) lines(channelOpen bool, contentWidth int) []string {
+	if contentWidth <= 0 {
+		return nil
+	}
+	lines := []string{}
+
+	switch {
+	case !channelOpen:
+		lines = append(
+			lines,
+			ansi.Truncate("No channel opened.", contentWidth, ""),
+		)
+
+	case m.Loading:
+		lines = append(lines, ansi.Truncate("Loading messages...", contentWidth, ""))
+
+	case m.Err != nil:
+		status := strings.NewReplacer("\n", " ", "\r", " ").Replace(m.Err.Error())
+		lines = append(lines, theme.ErrorStyle.Render(ansi.Truncate(status, contentWidth, "")))
+
+	case len(m.Messages) == 0:
+		lines = append(
+			lines,
+			ansi.Truncate("No messages.", contentWidth, ""),
+		)
+
+	default:
+		for i, msg := range m.Messages {
+			if i > 0 {
+				lines = append(lines, "")
+			}
+
+			rendered := renderMessage(msg, contentWidth)
+
+			lines = append(
+				lines,
+				strings.Split(rendered, "\n")...,
+			)
+		}
+	}
+
+	return lines
+}
+
+func (m Model) View(style lipgloss.Style, width, height int, channelName string, channelOpen bool) string {
+	frameWidth, frameHeight := style.GetFrameSize()
+
+	contentWidth := width - frameWidth
+	contentHeight := height - frameHeight
+
+	if contentWidth <= 0 || contentHeight < 2 {
+		return ""
+	}
+
+	title := "Messages"
+
+	if channelOpen {
+		title = channelName
+	}
+
+	// ヘッダー
+	lines := []string{
+		theme.TitleStyle.Render(
+			ansi.Truncate(title, contentWidth, ""),
+		),
+		" ",
+	}
+
+	messageLines := m.lines(channelOpen, contentWidth)
+
+	bodyHeight := contentHeight - 2
+
+	maxOffset := messageMaxOffset(len(messageLines), bodyHeight)
+	offset := clampOffset(m.Offset, maxOffset)
+
+	end := len(messageLines) - offset
+	start := max(0, end-bodyHeight)
+
+	lines = append(
+		lines,
+		messageLines[start:end]...,
+	)
+
+	return style.
+		Width(width).
+		Height(height).
+		Render(strings.Join(lines, "\n"))
+}
