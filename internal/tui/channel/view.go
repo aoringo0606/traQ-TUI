@@ -49,16 +49,25 @@ func (m Model) View(style lipgloss.Style, width, height int) string {
 	bodyHeight := contentHeight - 2
 
 	start := m.Offset
-	end := min(len(m.Channels), start+bodyHeight)
+	end := min(len(m.rows), start+bodyHeight)
 
 	for i := start; i < end; i++ {
+		row := m.rows[i]
+		ch := m.Channels[row.index]
 		open := " "
 
-		if m.Open == i {
+		if m.Open == row.index {
 			open = "*"
 		}
 
-		prefix := fmt.Sprintf("%s ", open)
+		marker := " "
+		if len(m.children[ch.Id]) > 0 {
+			marker = "▶"
+			if m.expanded[ch.Id] {
+				marker = "▼"
+			}
+		}
+		prefix := open + " " + strings.Repeat("  ", row.depth) + marker + " "
 
 		nameWidth := max(0, contentWidth-ansi.StringWidth(prefix))
 
@@ -68,7 +77,7 @@ func (m Model) View(style lipgloss.Style, width, height int) string {
 		}
 
 		line := prefix + ansi.Truncate(
-			m.Paths[m.Channels[i].Id],
+			"#"+ch.Name,
 			nameWidth,
 			tail,
 		)
@@ -81,7 +90,7 @@ func (m Model) View(style lipgloss.Style, width, height int) string {
 			style = selectedChannelStyle
 		}
 
-		if m.Open == i {
+		if m.Open == row.index {
 			style = openedChannelStyle.Inherit(style)
 		}
 

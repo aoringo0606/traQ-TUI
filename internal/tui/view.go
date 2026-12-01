@@ -12,13 +12,15 @@ func (m model) statusBarState() statusbar.State {
 	pane := m.channelPane
 	state := statusbar.State{
 		ChannelName: "No channels",
-		Total:       len(pane.Channels),
+		Total:       pane.VisibleCount(),
 		FocusLabel:  m.focus.statusLabel(),
 		Loading:     pane.Loading,
 		Failed:      pane.Err != nil,
 	}
 	if opened, ok := pane.Opened(); ok {
 		state.ChannelName = pane.Paths[opened.Id]
+	}
+	if state.Total > 0 {
 		state.Position = pane.Cursor + 1
 	}
 	return state

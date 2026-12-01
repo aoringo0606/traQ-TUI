@@ -19,22 +19,19 @@ func (m *Model) OpenAt(index int) (traq.Channel, bool) {
 	return m.Channels[index], true
 }
 
-func (m *Model) Replace(channels []traq.Channel) {
-	opened, _ := m.Opened()
-	m.Channels = channels
-	m.Paths = NewPaths(channels)
-	m.Cursor = max(0, min(m.Cursor, len(channels)-1))
-	m.Open = 0
-	for i, ch := range channels {
-		if ch.Id == opened.Id {
-			m.Open = i
-			break
-		}
+func (m Model) VisibleCount() int {
+	return len(m.rows)
+}
+
+func (m Model) SelectedIndex() int {
+	if m.Cursor >= len(m.rows) {
+		return -1
 	}
+	return m.rows[m.Cursor].index
 }
 
 func (m *Model) AdjustScroll(bodyHeight int) {
-	if len(m.Channels) == 0 || bodyHeight <= 0 {
+	if len(m.rows) == 0 || bodyHeight <= 0 {
 		m.Offset = 0
 		return
 	}
@@ -45,17 +42,17 @@ func (m *Model) AdjustScroll(bodyHeight int) {
 	if m.Cursor >= m.Offset+bodyHeight {
 		m.Offset = m.Cursor - bodyHeight + 1
 	}
-	m.Offset = min(m.Offset, max(0, len(m.Channels)-bodyHeight))
+	m.Offset = min(m.Offset, max(0, len(m.rows)-bodyHeight))
 }
 
 func (m *Model) scroll(delta, bodyHeight int) {
-	if len(m.Channels) == 0 || bodyHeight <= 0 {
+	if len(m.rows) == 0 || bodyHeight <= 0 {
 		return
 	}
 
 	m.Cursor += delta
 	m.Cursor = max(0, m.Cursor)
-	m.Cursor = min(len(m.Channels)-1, m.Cursor)
+	m.Cursor = min(len(m.rows)-1, m.Cursor)
 
 	m.Offset += delta
 	m.Offset = max(0, m.Offset)
@@ -64,25 +61,25 @@ func (m *Model) scroll(delta, bodyHeight int) {
 func (m *Model) HandleKey(key string, bodyHeight int) Action {
 	switch key {
 	case "j", "down":
-		if len(m.Channels) == 0 {
+		if len(m.rows) == 0 {
 			break
 		}
 
-		if m.Cursor < len(m.Channels)-1 {
+		if m.Cursor < len(m.rows)-1 {
 			m.Cursor++
 		} else {
 			m.Cursor = 0
 		}
 
 	case "k", "up":
-		if len(m.Channels) == 0 {
+		if len(m.rows) == 0 {
 			break
 		}
 
 		if m.Cursor > 0 {
 			m.Cursor--
 		} else {
-			m.Cursor = len(m.Channels) - 1
+			m.Cursor = len(m.rows) - 1
 		}
 
 	case "ctrl+d":
@@ -98,20 +95,30 @@ func (m *Model) HandleKey(key string, bodyHeight int) Action {
 		m.scroll(-bodyHeight, bodyHeight)
 
 	case "G":
-		if len(m.Channels) == 0 {
+		if len(m.rows) == 0 {
 			break
 		}
 
-		m.Cursor = len(m.Channels) - 1
+		m.Cursor = len(m.rows) - 1
 
 	case "g":
-		if len(m.Channels) == 0 {
+		if len(m.rows) == 0 {
 			break
 		}
 
 		m.Cursor = 0
 
+	case "right", "l":
+		m.setExpanded(true)
+
+	case "left", "h":
+		m.setExpanded(false)
+
 	case "enter":
+		if index := m.SelectedIndex(); index >= 0 {
+			m.setExpanded(!m.expanded[m.Channels[index].Id])
+		}
+
 		return OpenSelected
 
 	case "r":

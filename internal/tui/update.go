@@ -115,7 +115,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			case FocusChannel:
 				switch pane.HandleKey(key, m.channelBodyHeight()) {
 				case channel.OpenSelected:
-					cmd = m.openChannel(pane.Cursor)
+					cmd = m.openChannel(pane.SelectedIndex())
 				case channel.Reload:
 					cmd = m.fetchChannels
 				}
