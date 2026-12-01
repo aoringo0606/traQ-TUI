@@ -1,4 +1,4 @@
-# traQ_TUI (traQ Terminal User Interface)
+# traQ-TUI (traQ Terminal User Interface)
 
 ```shell
 go mod tidy
