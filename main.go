@@ -7,7 +7,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"traq-tui/internal/traq"
+	traqapi "traq-tui/internal/traq"
 	"traq-tui/internal/tui"
 )
 
@@ -23,7 +23,7 @@ func main() {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	client, err := traq.Login(ctx, *username, *password)
+	client, err := traqapi.Login(ctx, *username, *password)
 	if err != nil {
 		log.Fatal(err)
 	}

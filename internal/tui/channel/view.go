@@ -68,7 +68,7 @@ func (m Model) View(style lipgloss.Style, width, height int) string {
 		}
 
 		line := prefix + ansi.Truncate(
-			m.Channels[i].Name,
+			m.Paths[m.Channels[i].Id],
 			nameWidth,
 			tail,
 		)

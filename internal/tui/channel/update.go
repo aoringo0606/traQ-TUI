@@ -1,6 +1,6 @@
 package channel
 
-import "traq-tui/internal/traq"
+import "github.com/traPtitech/go-traq"
 
 type Action int
 
@@ -22,10 +22,11 @@ func (m *Model) OpenAt(index int) (traq.Channel, bool) {
 func (m *Model) Replace(channels []traq.Channel) {
 	opened, _ := m.Opened()
 	m.Channels = channels
+	m.Paths = NewPaths(channels)
 	m.Cursor = max(0, min(m.Cursor, len(channels)-1))
 	m.Open = 0
 	for i, ch := range channels {
-		if ch.ID == opened.ID {
+		if ch.Id == opened.Id {
 			m.Open = i
 			break
 		}

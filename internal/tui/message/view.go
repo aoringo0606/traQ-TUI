@@ -5,8 +5,7 @@ import (
 
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
-
-	"traq-tui/internal/traq"
+	"github.com/traPtitech/go-traq"
 	"traq-tui/internal/tui/textutil"
 	"traq-tui/internal/tui/theme"
 )
@@ -17,7 +16,7 @@ var (
 	messageContentStyle  = lipgloss.NewStyle().Foreground(lipgloss.Color("#C0CAF5"))
 )
 
-func renderMessage(msg traq.Message, width int) string {
+func renderMessage(msg traq.Message, username string, width int) string {
 	if width <= 0 {
 		return ""
 	}
@@ -28,18 +27,18 @@ func renderMessage(msg traq.Message, width int) string {
 	} else if width >= 16 {
 		layout = "01-02 15:04"
 	}
-	timestamp := ansi.Truncate(msg.CreatedAt.Format(layout), width, "")
+	timestamp := ansi.Truncate(msg.CreatedAt.Local().Format(layout), width, "")
 	timestampWidth := ansi.StringWidth(timestamp)
 
 	availableWidth := max(0, width-timestampWidth-1)
 
-	username := textutil.TruncateWithEllipsis("@"+msg.Username, availableWidth)
+	username = textutil.TruncateWithEllipsis("@"+username, availableWidth)
 
 	padding := width - ansi.StringWidth(username) - timestampWidth
 
 	header := messageUsernameStyle.Render(username) + strings.Repeat(" ", padding) + messageTimeStyle.Render(timestamp)
 
-	content := ansi.Hardwrap(msg.Content, width, true)
+	content := ansi.Hardwrap(ansi.Strip(msg.Content), width, true)
 	lines := strings.Split(content, "\n")
 
 	for i, line := range lines {
@@ -81,7 +80,7 @@ func (m Model) lines(channelOpen bool, contentWidth int) []string {
 				lines = append(lines, "")
 			}
 
-			rendered := renderMessage(msg, contentWidth)
+			rendered := renderMessage(msg, m.username(msg.UserId), contentWidth)
 
 			lines = append(
 				lines,

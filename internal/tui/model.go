@@ -3,7 +3,7 @@ package tui
 import (
 	"context"
 
-	sdk "github.com/traPtitech/go-traq"
+	"github.com/traPtitech/go-traq"
 
 	"traq-tui/internal/tui/channel"
 	"traq-tui/internal/tui/message"
@@ -11,7 +11,7 @@ import (
 
 type model struct {
 	ctx            context.Context
-	client         *sdk.APIClient
+	client         *traq.APIClient
 	messageRequest uint64
 	channelPane    channel.Model
 	messagePane    message.Model

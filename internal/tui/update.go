@@ -4,9 +4,9 @@ import (
 	"context"
 
 	tea "charm.land/bubbletea/v2"
-	sdk "github.com/traPtitech/go-traq"
+	"github.com/traPtitech/go-traq"
 
-	"traq-tui/internal/traq"
+	traqapi "traq-tui/internal/traq"
 	"traq-tui/internal/tui/channel"
 	"traq-tui/internal/tui/message"
 	"traq-tui/internal/tui/theme"
@@ -18,12 +18,13 @@ type channelsLoadedMsg struct {
 }
 
 type messagesLoadedMsg struct {
-	request  uint64
-	messages []traq.Message
-	err      error
+	request   uint64
+	messages  []traq.Message
+	usernames map[string]string
+	err       error
 }
 
-func New(ctx context.Context, client *sdk.APIClient) model {
+func New(ctx context.Context, client *traq.APIClient) model {
 	return model{
 		ctx:         ctx,
 		client:      client,
@@ -37,7 +38,7 @@ func (m model) Init() tea.Cmd {
 }
 
 func (m model) fetchChannels() tea.Msg {
-	channels, err := traq.GetChannels(m.ctx, m.client)
+	channels, err := traqapi.GetChannels(m.ctx, m.client)
 	return channelsLoadedMsg{channels: channels, err: err}
 }
 
@@ -56,11 +57,15 @@ func (m *model) openChannel(index int) tea.Cmd {
 	m.messagePane = message.Model{Loading: true}
 	m.messageRequest++
 	request := m.messageRequest
-	channelID := opened.ID
+	channelID := opened.Id
 	ctx, client := m.ctx, m.client
 	return func() tea.Msg {
-		messages, err := traq.GetMessages(ctx, client, channelID)
-		return messagesLoadedMsg{request: request, messages: messages, err: err}
+		messages, err := traqapi.GetMessages(ctx, client, channelID)
+		if err != nil || len(messages) == 0 {
+			return messagesLoadedMsg{request: request, err: err}
+		}
+		usernames, err := traqapi.GetUsernames(ctx, client)
+		return messagesLoadedMsg{request: request, messages: messages, usernames: usernames, err: err}
 	}
 }
 
@@ -95,7 +100,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case messagesLoadedMsg:
 		if msg.request == m.messageRequest {
-			m.messagePane = message.Model{Messages: msg.messages, Err: msg.err}
+			m.messagePane = message.Model{Messages: msg.messages, Usernames: msg.usernames, Err: msg.err}
 		}
 
 	case tea.KeyPressMsg:

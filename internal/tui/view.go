@@ -18,7 +18,7 @@ func (m model) statusBarState() statusbar.State {
 		Failed:      pane.Err != nil,
 	}
 	if opened, ok := pane.Opened(); ok {
-		state.ChannelName = opened.Name
+		state.ChannelName = pane.Paths[opened.Id]
 		state.Position = pane.Cursor + 1
 	}
 	return state
@@ -66,7 +66,7 @@ func (m model) View() tea.View {
 
 	if messageWidth > 0 {
 		channel, opened := m.channelPane.Opened()
-		messagePane := m.messagePane.View(m.paneStyle(FocusMessage), messageWidth, paneHeight, channel.Name, opened)
+		messagePane := m.messagePane.View(m.paneStyle(FocusMessage), messageWidth, paneHeight, m.channelPane.Paths[channel.Id], opened)
 
 		// 左右のペインを結合
 		body = lipgloss.JoinHorizontal(

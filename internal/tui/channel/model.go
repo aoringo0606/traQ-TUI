@@ -1,9 +1,10 @@
 package channel
 
-import "traq-tui/internal/traq"
+import "github.com/traPtitech/go-traq"
 
 type Model struct {
 	Channels []traq.Channel
+	Paths    Paths
 	Cursor   int
 	Open     int
 	Offset   int
