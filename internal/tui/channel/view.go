@@ -52,18 +52,13 @@ func (m Model) View(style lipgloss.Style, width, height int) string {
 	end := min(len(m.Channels), start+bodyHeight)
 
 	for i := start; i < end; i++ {
-		cursor := " "
 		open := " "
-
-		if m.Cursor == i {
-			cursor = ">"
-		}
 
 		if m.Open == i {
 			open = "*"
 		}
 
-		prefix := fmt.Sprintf("%s %s ", cursor, open)
+		prefix := fmt.Sprintf("%s ", open)
 
 		nameWidth := max(0, contentWidth-ansi.StringWidth(prefix))
 
