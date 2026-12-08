@@ -29,6 +29,12 @@ func (m *Model) Resize(messageWidth, paneHeight int, channelOpen bool) {
 	}
 }
 
+func (m *Model) scroll(delta int) {
+	m.Cursor += delta
+	m.Cursor = max(0, m.Cursor)
+	m.Cursor = min(max(0, len(m.Messages)-1), m.Cursor)
+}
+
 func (m *Model) HandleKey(key string, messageWidth, paneHeight int, channelOpen bool) {
 	bodyHeight, maxOffset := m.ScrollBounds(messageWidth, paneHeight, channelOpen)
 	if bodyHeight <= 0 {
@@ -37,9 +43,9 @@ func (m *Model) HandleKey(key string, messageWidth, paneHeight int, channelOpen 
 	m.Offset = clampOffset(m.Offset, maxOffset)
 	switch key {
 	case "j", "down":
-		m.Offset--
+		m.scroll(-1)
 	case "k", "up":
-		m.Offset++
+		m.scroll(1)
 	case "ctrl+d":
 		m.Offset -= max(1, bodyHeight/2)
 	case "ctrl+u":

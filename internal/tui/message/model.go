@@ -7,6 +7,7 @@ type Model struct {
 	Usernames map[string]string
 	Loading   bool
 	Err       error
+	Cursor    int
 	Offset    int
 }
 

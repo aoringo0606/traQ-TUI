@@ -11,12 +11,13 @@ import (
 )
 
 var (
-	messageUsernameStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("#7DCFFF")).Bold(true)
-	messageTimeStyle     = lipgloss.NewStyle().Foreground(lipgloss.Color("#737E99"))
-	messageContentStyle  = lipgloss.NewStyle().Foreground(lipgloss.Color("#C0CAF5"))
+	messageUsernameStyle      = lipgloss.NewStyle().Foreground(lipgloss.Color("#7DCFFF")).Bold(true)
+	messageTimeStyle          = lipgloss.NewStyle().Foreground(lipgloss.Color("#737E99"))
+	messageContentStyle       = lipgloss.NewStyle().Foreground(lipgloss.Color("#C0CAF5"))
+	messageSelectedBackground = lipgloss.Color("#293B5C")
 )
 
-func renderMessage(msg traq.Message, username string, width int) string {
+func renderMessage(msg traq.Message, username string, width int, selected bool) string {
 	if width <= 0 {
 		return ""
 	}
@@ -36,13 +37,27 @@ func renderMessage(msg traq.Message, username string, width int) string {
 
 	padding := width - ansi.StringWidth(username) - timestampWidth
 
-	header := messageUsernameStyle.Render(username) + strings.Repeat(" ", padding) + messageTimeStyle.Render(timestamp)
+	usernameStyle := messageUsernameStyle
+	timeStyle := messageTimeStyle
+	contentStyle := messageContentStyle
+	gap := strings.Repeat(" ", padding)
+	if selected {
+		usernameStyle = usernameStyle.Background(messageSelectedBackground)
+		timeStyle = timeStyle.Background(messageSelectedBackground)
+		contentStyle = contentStyle.Background(messageSelectedBackground)
+		gap = lipgloss.NewStyle().Background(messageSelectedBackground).Render(gap)
+	}
+
+	header := usernameStyle.Render(username) + gap + timeStyle.Render(timestamp)
 
 	content := ansi.Hardwrap(ansi.Strip(msg.Content), width, true)
 	lines := strings.Split(content, "\n")
 
 	for i, line := range lines {
-		lines[i] = messageContentStyle.Render(line)
+		if selected {
+			line += strings.Repeat(" ", max(0, width-ansi.StringWidth(line)))
+		}
+		lines[i] = contentStyle.Render(line)
 	}
 
 	return header + "\n" + strings.Join(lines, "\n")
@@ -75,12 +90,13 @@ func (m Model) lines(channelOpen bool, contentWidth int) []string {
 		)
 
 	default:
-		for i, msg := range m.Messages {
-			if i > 0 {
+		for i := len(m.Messages) - 1; i >= 0; i-- {
+			if i < len(m.Messages)-1 {
 				lines = append(lines, "")
 			}
 
-			rendered := renderMessage(msg, m.username(msg.UserId), contentWidth)
+			msg := m.Messages[i]
+			rendered := renderMessage(msg, m.username(msg.UserId), contentWidth, i == m.Cursor)
 
 			lines = append(
 				lines,

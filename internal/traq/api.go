@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/cookiejar"
-	"slices"
 	"time"
 
 	"github.com/traPtitech/go-traq"
@@ -52,7 +51,6 @@ func GetMessages(ctx context.Context, client *traq.APIClient, channelID string) 
 	if err != nil {
 		return nil, apiError("fetch messages", resp, err)
 	}
-	slices.Reverse(messages)
 	return messages, nil
 }
 
