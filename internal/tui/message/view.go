@@ -63,9 +63,15 @@ func renderMessage(msg traq.Message, username string, width int, selected bool) 
 	return header + "\n" + strings.Join(lines, "\n")
 }
 
-func (m Model) lines(channelOpen bool, contentWidth int) []string {
+type lineRange struct {
+	start int
+	end   int
+}
+
+func (m Model) lines(channelOpen bool, contentWidth int) ([]string, lineRange) {
+	var selected lineRange
 	if contentWidth <= 0 {
-		return nil
+		return nil, selected
 	}
 	lines := []string{}
 
@@ -97,15 +103,19 @@ func (m Model) lines(channelOpen bool, contentWidth int) []string {
 
 			msg := m.Messages[i]
 			rendered := renderMessage(msg, m.username(msg.UserId), contentWidth, i == m.Cursor)
+			start := len(lines)
 
 			lines = append(
 				lines,
 				strings.Split(rendered, "\n")...,
 			)
+			if i == m.Cursor {
+				selected = lineRange{start: start, end: len(lines)}
+			}
 		}
 	}
 
-	return lines
+	return lines, selected
 }
 
 func (m Model) View(style lipgloss.Style, width, height int, channelName string, channelOpen bool) string {
@@ -132,7 +142,7 @@ func (m Model) View(style lipgloss.Style, width, height int, channelName string,
 		" ",
 	}
 
-	messageLines := m.lines(channelOpen, contentWidth)
+	messageLines, _ := m.lines(channelOpen, contentWidth)
 
 	bodyHeight := contentHeight - 2
 
