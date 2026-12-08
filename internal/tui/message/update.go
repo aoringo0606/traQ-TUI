@@ -1,7 +1,5 @@
 package message
 
-import "traq-tui/internal/tui/theme"
-
 func messageMaxOffset(totalLines, bodyHeight int) int {
 	if bodyHeight <= 0 {
 		return 0
@@ -13,13 +11,7 @@ func clampOffset(offset, maxOffset int) int {
 	return min(max(0, offset), maxOffset)
 }
 
-func bodySize(messageWidth, paneHeight int) (int, int) {
-	frameWidth, frameHeight := theme.PaneStyle.GetFrameSize()
-	return messageWidth - frameWidth, paneHeight - frameHeight - 2
-}
-
-func (m *Model) Resize(messageWidth, paneHeight int, channelOpen bool) {
-	contentWidth, bodyHeight := bodySize(messageWidth, paneHeight)
+func (m *Model) Resize(contentWidth, bodyHeight int, channelOpen bool) {
 	if contentWidth > 0 && bodyHeight > 0 {
 		lines, _ := m.lines(channelOpen, contentWidth)
 		m.Offset = clampOffset(m.Offset, messageMaxOffset(len(lines), bodyHeight))
@@ -32,8 +24,7 @@ func (m *Model) moveCursor(delta int) {
 	m.Cursor = min(max(0, len(m.Messages)-1), m.Cursor)
 }
 
-func (m *Model) HandleKey(key string, messageWidth, paneHeight int, channelOpen bool) {
-	contentWidth, bodyHeight := bodySize(messageWidth, paneHeight)
+func (m *Model) HandleKey(key string, contentWidth, bodyHeight int, channelOpen bool) {
 	if contentWidth <= 0 || bodyHeight <= 0 {
 		return
 	}

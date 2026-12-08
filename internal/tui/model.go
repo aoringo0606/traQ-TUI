@@ -16,6 +16,5 @@ type model struct {
 	channelPane    channel.Model
 	messagePane    message.Model
 	focus          Focus
-	width          int
-	height         int
+	layout         layout
 }

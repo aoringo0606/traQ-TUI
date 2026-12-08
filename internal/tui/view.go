@@ -36,56 +36,37 @@ func (m model) paneStyle(focus Focus) lipgloss.Style {
 	return style
 }
 
-func (m model) paneWidths() (int, int) {
-	channelWidth := max(20, m.width/3)
-	messageWidth := max(20, m.width-channelWidth)
-
-	if m.width < 40 {
-		channelWidth = m.width
-		messageWidth = 0
-	}
-
-	return channelWidth, messageWidth
-}
-
 func (m model) View() tea.View {
 	v := tea.NewView("")
 	v.AltScreen = true
 
-	// 描画可能なサイズか確認
-	if m.width < 12 || m.channelBodyHeight() <= 0 {
+	layout := m.layout
+	if layout.width < 12 || layout.bodyHeight <= 0 {
 		return v
 	}
 
-	// 各ペインのサイズ
-	channelWidth, messageWidth := m.paneWidths()
-	paneHeight := m.height - 1
-
-	// 各ペインの生成
-	channelPane := m.channelPane.View(m.paneStyle(FocusChannel), channelWidth, paneHeight)
+	channelPane := m.paneStyle(FocusChannel).
+		Width(layout.channelWidth).
+		Height(layout.paneHeight).
+		Render(m.channelPane.View(layout.channelContentWidth, layout.bodyHeight))
 
 	body := channelPane
-
-	if messageWidth > 0 {
+	if layout.messageWidth > 0 {
 		channel, opened := m.channelPane.Opened()
-		messagePane := m.messagePane.View(m.paneStyle(FocusMessage), messageWidth, paneHeight, m.channelPane.Paths[channel.Id], opened)
+		messagePane := m.paneStyle(FocusMessage).
+			Width(layout.messageWidth).
+			Height(layout.paneHeight).
+			Render(m.messagePane.View(layout.messageContentWidth, layout.bodyHeight, m.channelPane.Paths[channel.Id], opened))
 
-		// 左右のペインを結合
-		body = lipgloss.JoinHorizontal(
-			lipgloss.Top,
-			channelPane,
-			messagePane,
-		)
+		body = lipgloss.JoinHorizontal(lipgloss.Top, channelPane, messagePane)
 	}
 
-	// ステータスバーを結合
 	screen := lipgloss.JoinVertical(
 		lipgloss.Left,
 		body,
-		statusbar.View(m.statusBarState(), m.width, m.height),
+		statusbar.View(m.statusBarState(), layout.width, layout.height),
 	)
 
 	v.SetContent(screen)
-
 	return v
 }

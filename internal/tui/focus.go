@@ -7,14 +7,8 @@ const (
 	FocusMessage
 )
 
-func (m model) isMessagePaneVisible() bool {
-	_, messageWidth := m.paneWidths()
-
-	return messageWidth != 0
-}
-
 func (m *model) toggleFocus() {
-	if !m.isMessagePaneVisible() {
+	if m.layout.messageWidth == 0 {
 		m.focus = FocusChannel
 		return
 	}

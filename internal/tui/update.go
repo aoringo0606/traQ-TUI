@@ -9,7 +9,6 @@ import (
 	traqapi "traq-tui/internal/traq"
 	"traq-tui/internal/tui/channel"
 	"traq-tui/internal/tui/message"
-	"traq-tui/internal/tui/theme"
 )
 
 type channelsLoadedMsg struct {
@@ -42,12 +41,6 @@ func (m model) fetchChannels() tea.Msg {
 	return channelsLoadedMsg{channels: channels, err: err}
 }
 
-func (m model) channelBodyHeight() int {
-	_, frameHeight := theme.PaneStyle.GetFrameSize()
-
-	return max(0, m.height-1-frameHeight-2)
-}
-
 func (m *model) openChannel(index int) tea.Cmd {
 	opened, ok := m.channelPane.OpenAt(index)
 	if !ok {
@@ -76,15 +69,13 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 
 	case tea.WindowSizeMsg:
-		m.width = msg.Width
-		m.height = msg.Height
+		m.layout = calculateLayout(msg.Width, msg.Height)
 
-		if !m.isMessagePaneVisible() {
+		if m.layout.messageWidth == 0 {
 			m.focus = FocusChannel
 		}
-		_, messageWidth := m.paneWidths()
 		_, opened := pane.Opened()
-		m.messagePane.Resize(messageWidth, m.height-1, opened)
+		m.messagePane.Resize(m.layout.messageContentWidth, m.layout.bodyHeight, opened)
 
 	case channelsLoadedMsg:
 		pane.Loading = false
@@ -113,19 +104,18 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		default:
 			switch m.focus {
 			case FocusChannel:
-				switch pane.HandleKey(key, m.channelBodyHeight()) {
+				switch pane.HandleKey(key, m.layout.bodyHeight) {
 				case channel.OpenSelected:
 					cmd = m.openChannel(pane.SelectedIndex())
 				case channel.Reload:
 					cmd = m.fetchChannels
 				}
 			case FocusMessage:
-				_, messageWidth := m.paneWidths()
 				_, opened := pane.Opened()
-				m.messagePane.HandleKey(key, messageWidth, m.height-1, opened)
+				m.messagePane.HandleKey(key, m.layout.messageContentWidth, m.layout.bodyHeight, opened)
 			}
 		}
 	}
-	pane.AdjustScroll(m.channelBodyHeight())
+	pane.AdjustScroll(m.layout.bodyHeight)
 	return m, cmd
 }

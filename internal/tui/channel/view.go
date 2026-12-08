@@ -16,16 +16,7 @@ var (
 	openedChannelStyle   = lipgloss.NewStyle().Foreground(lipgloss.Color("#9ECE6A"))
 )
 
-func (m Model) View(style lipgloss.Style, width, height int) string {
-	frameWidth, frameHeight := style.GetFrameSize()
-
-	contentWidth := width - frameWidth
-	contentHeight := height - frameHeight
-
-	if contentWidth <= 0 || contentHeight < 2 {
-		return ""
-	}
-
+func (m Model) View(contentWidth, bodyHeight int) string {
 	// ヘッダー
 	lines := []string{
 		theme.TitleStyle.Render("Channels"),
@@ -46,8 +37,6 @@ func (m Model) View(style lipgloss.Style, width, height int) string {
 	lines = append(lines, status)
 
 	// チャンネル一覧の表示範囲
-	bodyHeight := contentHeight - 2
-
 	start := m.Offset
 	end := min(len(m.rows), start+bodyHeight)
 
@@ -102,8 +91,5 @@ func (m Model) View(style lipgloss.Style, width, height int) string {
 		lines[i] = ansi.Truncate(line, contentWidth, "")
 	}
 
-	return style.
-		Width(width).
-		Height(height).
-		Render(strings.Join(lines, "\n"))
+	return strings.Join(lines, "\n")
 }

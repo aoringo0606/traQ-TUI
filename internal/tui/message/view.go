@@ -118,16 +118,7 @@ func (m Model) lines(channelOpen bool, contentWidth int) ([]string, lineRange) {
 	return lines, selected
 }
 
-func (m Model) View(style lipgloss.Style, width, height int, channelName string, channelOpen bool) string {
-	frameWidth, frameHeight := style.GetFrameSize()
-
-	contentWidth := width - frameWidth
-	contentHeight := height - frameHeight
-
-	if contentWidth <= 0 || contentHeight < 2 {
-		return ""
-	}
-
+func (m Model) View(contentWidth, bodyHeight int, channelName string, channelOpen bool) string {
 	title := "Messages"
 
 	if channelOpen {
@@ -144,8 +135,6 @@ func (m Model) View(style lipgloss.Style, width, height int, channelName string,
 
 	messageLines, _ := m.lines(channelOpen, contentWidth)
 
-	bodyHeight := contentHeight - 2
-
 	maxOffset := messageMaxOffset(len(messageLines), bodyHeight)
 	offset := clampOffset(m.Offset, maxOffset)
 
@@ -157,8 +146,5 @@ func (m Model) View(style lipgloss.Style, width, height int, channelName string,
 		messageLines[start:end]...,
 	)
 
-	return style.
-		Width(width).
-		Height(height).
-		Render(strings.Join(lines, "\n"))
+	return strings.Join(lines, "\n")
 }
